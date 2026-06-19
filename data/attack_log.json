@@ -1,0 +1,44 @@
+[
+  {
+    "record_id": "attack_1781867583_9aab2e",
+    "timestamp": 1781867583.9405127,
+    "event_type": "test_attack",
+    "severity": "high",
+    "source_ip": "10.0.0.1",
+    "target_ip": "",
+    "description": "Test attack event",
+    "action_taken": "blocked",
+    "details": {},
+    "resolved": false,
+    "resolution_time": 0.0,
+    "notes": ""
+  },
+  {
+    "record_id": "attack_1781884185_534a78",
+    "timestamp": 1781884185.2849844,
+    "event_type": "t",
+    "severity": "low",
+    "source_ip": "",
+    "target_ip": "",
+    "description": "t",
+    "action_taken": "ignored",
+    "details": {},
+    "resolved": false,
+    "resolution_time": 0.0,
+    "notes": ""
+  },
+  {
+    "record_id": "attack_1781884281_14921a",
+    "timestamp": 1781884281.1496205,
+    "event_type": "t",
+    "severity": "low",
+    "source_ip": "",
+    "target_ip": "",
+    "description": "t",
+    "action_taken": "ignored",
+    "details": {},
+    "resolved": false,
+    "resolution_time": 0.0,
+    "notes": ""
+  }
+]
