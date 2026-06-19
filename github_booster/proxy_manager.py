@@ -385,21 +385,41 @@ class NetworkDiagnostics:
         路由追踪 (使用 tracert)
         """
         hops = []
+        import re
         try:
             result = subprocess.run(
                 ["tracert", "-h", str(max_hops), "-w", str(int(timeout * 1000)), hostname],
                 capture_output=True, text=True, timeout=60
             )
+            hop_num = 0
             for line in result.stdout.split('\n'):
-                if 'ms' in line and '<1' not in line:
-                    parts = line.split()
-                    if len(parts) >= 4:
-                        hop = {
-                            "hop": len(hops) + 1,
-                            "ip": parts[-1] if '.' in parts[-1] else "unknown",
-                            "latency": parts[0] if parts[0].replace('ms','').strip().isdigit() else "*"
-                        }
-                        hops.append(hop)
+                line = line.strip()
+                # 跳过标题行和空行
+                if not line or not line[0].isdigit():
+                    continue
+                # 匹配行首数字 (跃点编号)
+                parts = line.split()
+                if len(parts) < 2:
+                    continue
+                hop_num += 1
+                # 查找行中第一个类似 IP 地址的字段或域名
+                ip_addr = "*"
+                for p in parts:
+                    if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', p):
+                        ip_addr = p
+                        break
+                # 提取延迟值 (取第一个 ms 值，兼容 <1ms 和 10ms)
+                latencies = re.findall(r'(\d+|<1)\s*ms', line, re.IGNORECASE)
+                latency = latencies[0] if latencies else "*"
+                if latency == "<1":
+                    latency = "<1ms"
+                else:
+                    latency = f"{latency}ms" if latency != "*" else "*"
+                hops.append({
+                    "hop": hop_num,
+                    "ip": ip_addr,
+                    "latency": latency
+                })
         except Exception as e:
             hops.append({"error": str(e)})
 
@@ -426,13 +446,18 @@ class NetworkDiagnostics:
             )
             result["output"] = ping_result.stdout
 
+            import re
             for line in ping_result.stdout.split('\n'):
-                if "平均" in line or "Average" in line:
-                    parts = line.split('=')
-                    if len(parts) >= 3:
-                        result["min_ms"] = float(parts[0].strip().replace('ms',''))
-                        result["max_ms"] = float(parts[1].strip().replace('ms',''))
-                        result["avg_ms"] = float(parts[2].strip().replace('ms',''))
+                # 匹配统计行: 最短 = 43ms，最长 = 44ms，平均 = 43ms
+                # 或英文: Minimum = 43ms, Maximum = 44ms, Average = 43ms
+                if ("平均" in line or "Average" in line or "最短" in line
+                        or "最小" in line or "Minimum" in line):
+                    # 提取行中所有 "数字+ms" 的值
+                    ms_values = re.findall(r'(\d+)\s*ms', line)
+                    if len(ms_values) >= 3:
+                        result["min_ms"] = float(ms_values[0])
+                        result["max_ms"] = float(ms_values[1])
+                        result["avg_ms"] = float(ms_values[2])
                         result["success"] = True
                 if "丢失" in line or "loss" in line.lower():
                     if "0%" not in line and "0 (" not in line.lower():
